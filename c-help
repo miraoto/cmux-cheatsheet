@@ -1,0 +1,235 @@
+#!/usr/bin/env bash
+# cmux チートシート表示スクリプト
+# 引数なし: 全件表示 / 引数あり: キーワード検索
+# 参考: https://web-cheatsheet.com/cmux/
+
+set -euo pipefail
+
+PROG_NAME="$(basename "$0")"
+
+# 色定義
+BOLD='\033[1m'
+DIM='\033[2m'
+CYAN='\033[36m'
+GREEN='\033[32m'
+YELLOW='\033[33m'
+MAGENTA='\033[35m'
+RED='\033[31m'
+RESET='\033[0m'
+
+# ── データ定義 ──
+# 形式: "セクション<TAB>カテゴリ<TAB>キー/コマンド<TAB>説明<TAB>タイプ(key|cmd)"
+# タイプ: key=ショートカット, cmd=CLIコマンド/環境変数
+DATA=$(cat <<'ENTRIES'
+Window	操作	⌘⇧N	新しいウィンドウを作成	key
+Window	操作	⌘,	設定を開く	key
+Window	操作	⌘Q	アプリを終了	key
+Workspace	操作	⌘N	新しいワークスペースを作成	key
+Workspace	操作	⌘1-⌘8	ワークスペース 1〜8 に切替	key
+Workspace	操作	⌘9	最後のワークスペースに切替	key
+Workspace	操作	⌃⌘]	次のワークスペースに切替	key
+Workspace	操作	⌃⌘[	前のワークスペースに切替	key
+Workspace	操作	⌘⇧W	ワークスペースを閉じる	key
+Workspace	操作	⌘⇧R	ワークスペース名を変更	key
+Workspace	操作	⌘B	ブラウザワークスペースを開く	key
+Surface（タブ）	操作	⌘T	新しいサーフェスを作成	key
+Surface（タブ）	操作	⌘⇧]	次のサーフェスに切替	key
+Surface（タブ）	操作	⌘⇧[	前のサーフェスに切替	key
+Surface（タブ）	操作	⌃Tab	次のサーフェス（タブ順）	key
+Surface（タブ）	操作	⌃⇧Tab	前のサーフェス（タブ順）	key
+Surface（タブ）	操作	⌃1-⌃8	サーフェス 1〜8 に切替	key
+Surface（タブ）	操作	⌃9	最後のサーフェスに切替	key
+Surface（タブ）	操作	⌘W	サーフェスを閉じる	key
+Split Pane	ペイン分割	⌘D	右にターミナルペインを分割	key
+Split Pane	ペイン分割	⌘⇧D	下にターミナルペインを分割	key
+Split Pane	ペイン分割	⌥⌘D	右にブラウザペインを分割	key
+Split Pane	ペイン分割	⌥⌘⇧D	下にブラウザペインを分割	key
+Split Pane	ペイン移動	⌥⌘←/→/↑/↓	各方向のペインにフォーカス	key
+Split Pane	ペイン移動	⌘⇧H	全ペインのインデックス表示	key
+Browser	ブラウザ操作	⌘⇧L	ブラウザペインを開く	key
+Browser	ブラウザ操作	⌘L	アドレスバーにフォーカス	key
+Browser	ブラウザ操作	⌘[	戻る	key
+Browser	ブラウザ操作	⌘]	進む	key
+Browser	ブラウザ操作	⌘R	リロード	key
+Browser	ブラウザ操作	⌥⌘I	DevTools を開く	key
+Browser	ブラウザ操作	⌥⌘C	コンソールを開く	key
+Browser	検索	⌘F	ページ内検索	key
+Browser	検索	⌘G	次の検索結果	key
+Browser	検索	⌘⇧G	前の検索結果	key
+Browser	検索	⌘⇧F	クロスページ検索	key
+Browser	検索	⌘E	選択テキストで検索	key
+Terminal	操作	⌘K	ターミナルをクリア	key
+Terminal	操作	⌘C	コピー	key
+Terminal	操作	⌘V	ペースト	key
+Terminal	操作	⌘+	ズームイン	key
+Terminal	操作	⌘-	ズームアウト	key
+Terminal	操作	⌘0	ズームリセット	key
+Notification	ショートカット	⌘⇧I	通知パネルの切替	key
+Notification	ショートカット	⌘⇧U	最新の未読にジャンプ	key
+Notification	CLI	cmux notify "message"	通知を送信	cmd
+Notification	CLI	cmux notify --title T "body"	タイトル付き通知	cmd
+Notification	CLI	cmux notify --subtitle S "body"	サブタイトル付き通知	cmd
+Notification	CLI	cmux notify --level error "body"	レベル付き通知（info/warning/error）	cmd
+Notification	CLI	cmux notify --urgency critical "!"	緊急度付き通知	cmd
+Notification	CLI	cmux list-notifications	通知一覧	cmd
+Notification	CLI	cmux clear-notifications	通知をクリア	cmd
+Notification	OSC エスケープシーケンス	printf '\e]9;message\e\\'	OSC 9（基本）	cmd
+Notification	OSC エスケープシーケンス	printf '\e]99;title=T;body\e\\'	OSC 99（拡張）	cmd
+Notification	OSC エスケープシーケンス	printf '\e]777;notify;T;body\e\\'	OSC 777（デスクトップ）	cmd
+CLI: Workspace 管理	-	cmux list-workspaces	全ワークスペース一覧	cmd
+CLI: Workspace 管理	-	cmux new-workspace	ワークスペース作成	cmd
+CLI: Workspace 管理	-	cmux new-workspace --name N --cwd /path	名前・ディレクトリ指定で作成	cmd
+CLI: Workspace 管理	-	cmux select-workspace <id>	ID で切替	cmd
+CLI: Workspace 管理	-	cmux current-workspace	アクティブな ID を取得	cmd
+CLI: Workspace 管理	-	cmux rename-workspace <id> "name"	ワークスペース名を変更	cmd
+CLI: Workspace 管理	-	cmux close-workspace <id>	ID で閉じる	cmd
+CLI: Split & Surface	-	cmux new-split --direction right	右に分割（right/down/left/up）	cmd
+CLI: Split & Surface	-	cmux list-surfaces	サーフェス一覧	cmd
+CLI: Split & Surface	-	cmux focus-surface <id>	サーフェスにフォーカス	cmd
+CLI: Input 送信	-	cmux send "text"	アクティブにテキスト送信	cmd
+CLI: Input 送信	-	cmux send-key enter	アクティブにキー送信	cmd
+CLI: Input 送信	-	cmux send-surface <id> "text"	指定サーフェスにテキスト送信	cmd
+CLI: Input 送信	-	cmux send-key-surface <id> enter	指定サーフェスにキー送信	cmd
+CLI: Sidebar メタデータ	-	cmux set-status "text"	ステータステキスト設定	cmd
+CLI: Sidebar メタデータ	-	cmux set-status "text" --icon I --color C	アイコン・色付きステータス	cmd
+CLI: Sidebar メタデータ	-	cmux clear-status	ステータスをクリア	cmd
+CLI: Sidebar メタデータ	-	cmux list-status	ステータス一覧	cmd
+CLI: Sidebar メタデータ	-	cmux set-progress 0.5	プログレスバー（0.0〜1.0）	cmd
+CLI: Sidebar メタデータ	-	cmux set-progress 0.5 --label "text"	ラベル付きプログレスバー	cmd
+CLI: Sidebar メタデータ	-	cmux clear-progress	プログレスをクリア	cmd
+CLI: Sidebar メタデータ	-	cmux log "message"	サイドバーにログ追加	cmd
+CLI: Sidebar メタデータ	-	cmux log --level error --source name "msg"	レベル・ソース付きログ	cmd
+CLI: Sidebar メタデータ	-	cmux clear-log	ログをクリア	cmd
+CLI: Sidebar メタデータ	-	cmux list-log --limit 20	ログ一覧（件数制限）	cmd
+CLI: Sidebar メタデータ	-	cmux sidebar-state	サイドバー状態を JSON 出力	cmd
+CLI: Sidebar メタデータ	-	cmux sidebar-state --workspace <id>	指定ワークスペースの状態	cmd
+CLI: Utility	-	cmux ping	ソケット接続の確認	cmd
+CLI: Utility	-	cmux capabilities	利用可能な API メソッド一覧	cmd
+CLI: Utility	-	cmux identify	ウィンドウ/WS/サーフェス ID 取得	cmd
+CLI: Browser Automation	Navigation	cmux browser open <url>	URL をブラウザペインで開く	cmd
+CLI: Browser Automation	Navigation	cmux browser open-split <url>	URL を分割ペインで開く	cmd
+CLI: Browser Automation	Navigation	cmux browser navigate <url>	現在のペインで URL に遷移	cmd
+CLI: Browser Automation	Navigation	cmux browser back	戻る	cmd
+CLI: Browser Automation	Navigation	cmux browser forward	進む	cmd
+CLI: Browser Automation	Navigation	cmux browser reload	リロード	cmd
+CLI: Browser Automation	Navigation	cmux browser url	現在の URL を取得	cmd
+CLI: Browser Automation	Navigation	cmux browser focus-webview	Webview にフォーカス	cmd
+CLI: Browser Automation	DOM 操作	cmux browser click <selector>	要素をクリック	cmd
+CLI: Browser Automation	DOM 操作	cmux browser type <text>	テキストを入力	cmd
+CLI: Browser Automation	DOM 操作	cmux browser fill <selector> <text>	要素にテキストを入力	cmd
+CLI: Browser Automation	DOM 操作	cmux browser select <selector> <value>	セレクトボックスを選択	cmd
+CLI: Browser Automation	DOM 操作	cmux browser check <selector>	チェックボックスを ON	cmd
+CLI: Browser Automation	DOM 操作	cmux browser uncheck <selector>	チェックボックスを OFF	cmd
+CLI: Browser Automation	DOM 操作	cmux browser scroll <selector>	要素をスクロール	cmd
+CLI: Browser Automation	状態確認	cmux browser snapshot	ページのスナップショット取得	cmd
+CLI: Browser Automation	状態確認	cmux browser screenshot	スクリーンショット取得	cmd
+CLI: Browser Automation	状態確認	cmux browser get <selector>	要素の情報を取得	cmd
+CLI: Browser Automation	状態確認	cmux browser find <selector>	要素を検索	cmd
+CLI: Browser Automation	状態確認	cmux browser wait <condition>	条件を満たすまで待機	cmd
+CLI: Browser Automation	状態確認	cmux browser state	ブラウザの状態を取得	cmd
+CLI: Browser Automation	高度な操作	cmux browser eval <javascript>	JavaScript を実行	cmd
+CLI: Browser Automation	高度な操作	cmux browser addscript <script>	スクリプトを注入	cmd
+CLI: Browser Automation	高度な操作	cmux browser addstyle <css>	CSS を注入	cmd
+CLI: Browser Automation	高度な操作	cmux browser cookies --action get	Cookie を取得（get/set/delete）	cmd
+CLI: Browser Automation	高度な操作	cmux browser storage <key> [value]	ストレージの取得/設定	cmd
+CLI: Browser Automation	高度な操作	cmux browser frame <name>	フレームを切替	cmd
+CLI: Browser Automation	高度な操作	cmux browser dialog	ダイアログを操作	cmd
+CLI: Browser Automation	高度な操作	cmux browser download	ダウンロードを操作	cmd
+CLI: Browser Automation	高度な操作	cmux browser tab <action>	タブを操作	cmd
+CLI: Browser Automation	高度な操作	cmux browser console	コンソール出力を取得	cmd
+CLI: Browser Automation	高度な操作	cmux browser errors	エラーログを取得	cmd
+環境変数	ソケット	CMUX_SOCKET_PATH	ソケットファイルの場所	cmd
+環境変数	ソケット	CMUX_SOCKET_ENABLE	ソケット有効/無効（true/false）	cmd
+環境変数	ソケット	CMUX_SOCKET_MODE	アクセス権限（off/cmuxOnly/allowAll）	cmd
+環境変数	セッション	CMUX_WORKSPACE_ID	現在のワークスペース ID	cmd
+環境変数	セッション	CMUX_SURFACE_ID	現在のサーフェス ID	cmd
+環境変数	ターミナル	TERM_PROGRAM	"ghostty" に自動設定	cmd
+環境変数	ターミナル	TERM	"xterm-ghostty" に自動設定	cmd
+環境変数	通知	CMUX_NOTIFICATION_TITLE	通知コマンドに渡されるタイトル	cmd
+環境変数	通知	CMUX_NOTIFICATION_SUBTITLE	通知コマンドに渡されるサブタイトル	cmd
+環境変数	通知	CMUX_NOTIFICATION_BODY	通知コマンドに渡される本文	cmd
+ENTRIES
+)
+
+# ── 表示関数 ──
+print_row() {
+  local key="$1" desc="$2" type="$3"
+  if [[ "$type" == "key" ]]; then
+    printf "  ${YELLOW}%-20s${RESET} %s\n" "$key" "$desc"
+  else
+    printf "  ${MAGENTA}%-44s${RESET} %s\n" "$key" "$desc"
+  fi
+}
+
+print_entries() {
+  local data="$1"
+  local prev_section="" prev_category=""
+
+  while IFS=$'\t' read -r section category key desc type; do
+    if [[ "$section" != "$prev_section" ]]; then
+      printf "\n${BOLD}${CYAN}━━ %s ━━${RESET}\n" "$section"
+      prev_section="$section"
+      prev_category=""
+    fi
+    if [[ "$category" != "$prev_category" && "$category" != "-" ]]; then
+      printf "\n  ${BOLD}${GREEN}%s${RESET}\n" "$category"
+      prev_category="$category"
+    fi
+    print_row "$key" "$desc" "$type"
+  done <<< "$data"
+}
+
+show_banner() {
+  cat <<'BANNER'
+
+   ██████╗███╗   ███╗██╗   ██╗██╗  ██╗
+  ██╔════╝████╗ ████║██║   ██║╚██╗██╔╝
+  ██║     ██╔████╔██║██║   ██║ ╚███╔╝
+  ██║     ██║╚██╔╝██║██║   ██║ ██╔██╗
+  ╚██████╗██║ ╚═╝ ██║╚██████╔╝██╔╝ ██╗
+   ╚═════╝╚═╝     ╚═╝ ╚═════╝╚═╝  ╚═╝
+BANNER
+  printf "  ${DIM}Ghostty-based terminal multiplexer cheatsheet${RESET}\n"
+}
+
+show_usage() {
+  printf "\n${BOLD}Usage:${RESET}\n"
+  printf "  ${PROG_NAME}              全件表示\n"
+  printf "  ${PROG_NAME} <keyword>    キーワードで検索\n"
+  printf "\n${BOLD}Examples:${RESET}\n"
+  printf "  ${PROG_NAME} split        ペイン分割関連を検索\n"
+  printf "  ${PROG_NAME} notify       通知関連を検索\n"
+  printf "  ${PROG_NAME} browser      ブラウザ関連を検索\n"
+  printf "  ${PROG_NAME} workspace    ワークスペース関連を検索\n"
+  printf "  ${PROG_NAME} コピー       日本語でも検索可能\n\n"
+}
+
+# ── メイン ──
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+  show_banner
+  show_usage
+  exit 0
+fi
+
+if [[ $# -eq 0 ]]; then
+  show_banner
+  print_entries "$DATA"
+  printf "\n${DIM}  ref: https://web-cheatsheet.com/cmux/${RESET}\n"
+  printf "${DIM}  tip: ${PROG_NAME} <keyword> で検索できます${RESET}\n\n"
+  exit 0
+fi
+
+# キーワード検索（大文字小文字無視）
+query="$*"
+matched=$(grep -i "$query" <<< "$DATA" || true)
+
+if [[ -z "$matched" ]]; then
+  printf "\n${RED}  「%s」に一致するエントリが見つかりません${RESET}\n" "$query"
+  printf "${DIM}  別のキーワードで試してください${RESET}\n\n"
+  exit 1
+fi
+
+count=$(wc -l <<< "$matched" | tr -d ' ')
+printf "\n${BOLD}  🔍 「%s」の検索結果（%s 件）${RESET}\n" "$query" "$count"
+print_entries "$matched"
+printf "\n"
