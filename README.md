@@ -1,71 +1,72 @@
 # c-help
 
-[cmux](https://cmux.com/)（Ghosttyベースのターミナルマルチプレクサ）のキーボードショートカットとCLIコマンドをターミナルから素早く確認できるチートシートツール。
+[English](README.md) | [日本語](README.ja.md)
 
-## インストール
+A terminal cheatsheet tool for quickly looking up keyboard shortcuts and CLI commands for [cmux](https://cmux.com/) (a Ghostty-based terminal multiplexer).
 
-### PATH に配置
+## Installation
+
+### Copy to PATH
 
 ```bash
 cp c-help /usr/local/bin/
 chmod +x /usr/local/bin/c-help
 ```
 
-### シンボリックリンク
+### Symlink
 
 ```bash
 ln -s "$(pwd)/c-help" /usr/local/bin/c-help
 ```
 
-### 旧名でも使いたい場合（オプション）
+### Alias with the old name (optional)
 
 ```bash
 ln -s /usr/local/bin/c-help /usr/local/bin/cmux-cheatsheet
 ```
 
-## 使い方
+## Usage
 
 ```bash
-# 全件表示
+# Show all entries
 c-help
 
-# キーワードで検索（大文字小文字無視）
+# Search by keyword (case-insensitive)
 c-help <keyword>
 
-# ヘルプ
+# Help
 c-help -h
 ```
 
-### 検索例
+### Examples
 
 ```bash
-c-help split        # ペイン分割関連
-c-help browser      # ブラウザ関連（ショートカット + Automation API）
-c-help notify       # 通知関連
-c-help workspace    # ワークスペース関連
-c-help コピー       # 日本語でも検索可能
+c-help split        # Split pane related
+c-help browser      # Browser related (shortcuts + Automation API)
+c-help notify       # Notification related
+c-help workspace    # Workspace related
 ```
 
-## 収録カテゴリ
+## Categories
 
-| カテゴリ | 内容 |
-|---------|------|
-| **Window** | ウィンドウ作成・設定・終了 |
-| **Workspace** | ワークスペースの作成・切替・管理 |
-| **Surface（タブ）** | タブの作成・切替・クローズ |
-| **Split Pane** | ペイン分割・フォーカス移動 |
-| **Browser** | ブラウザ操作ショートカット・検索 |
-| **Terminal** | ターミナル操作（コピー・ペースト・ズーム） |
-| **Notification** | 通知のショートカット・CLI・OSCシーケンス |
-| **CLI: Workspace 管理** | `cmux` コマンドでのワークスペース操作 |
-| **CLI: Split & Surface** | `cmux` コマンドでの分割・サーフェス操作 |
-| **CLI: Input 送信** | テキスト・キーの送信 |
-| **CLI: Sidebar メタデータ** | ステータス・プログレス・ログの管理 |
+| Category | Description |
+|----------|-------------|
+| **Window** | Create, configure, and quit windows |
+| **Workspace** | Create, switch, and manage workspaces |
+| **Surface (Tab)** | Create, switch, and close tabs |
+| **Split Pane** | Split panes and move focus |
+| **Browser** | Browser shortcuts and search |
+| **Terminal** | Copy, paste, zoom, and other terminal operations |
+| **Notification** | Notification shortcuts, CLI, and OSC sequences |
+| **CLI: Workspace** | Workspace operations via `cmux` command |
+| **CLI: Split & Surface** | Split and surface operations via `cmux` command |
+| **CLI: Input** | Send text and keys |
+| **CLI: Sidebar Metadata** | Status, progress, and log management |
 | **CLI: Utility** | `ping` / `capabilities` / `identify` |
-| **CLI: Browser Automation** | ブラウザ自動操作（Navigation / DOM / 状態確認 / 高度な操作） |
-| **環境変数** | ソケット・セッション・ターミナル・通知関連 |
+| **CLI: Browser Automation** | Navigation, DOM, state checking, and advanced browser operations |
+| **Environment Variables** | Socket, session, terminal, and notification variables |
 
-## 出力例
+## Output Example
 
 ```
    ██████╗███╗   ███╗██╗   ██╗██╗  ██╗
@@ -91,13 +92,13 @@ c-help コピー       # 日本語でも検索可能
   ...
 ```
 
-## 参考
+## References
 
-- [cmux 公式サイト](https://cmux.com/)
-- [cmux API ドキュメント](https://cmux.com/docs/api)
-- [cmux キーボードショートカット](https://cmux.com/docs/keyboard-shortcuts)
+- [cmux Official Site](https://cmux.com/)
+- [cmux API Documentation](https://cmux.com/docs/api)
+- [cmux Keyboard Shortcuts](https://cmux.com/docs/keyboard-shortcuts)
 - [Web Cheatsheet - cmux](https://web-cheatsheet.com/cmux/)
 
-## ライセンス
+## License
 
 MIT
